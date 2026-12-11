@@ -1,0 +1,24 @@
+{
+  "name": "lee-de-bolso",
+  "version": "8.0.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node --test tests/browser/*.test.js",
+    "dev:mail": "node tests/caixa-local.js"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "nodemailer": "^10.6.6"
+  },
+  "devDependencies": {
+    "mailparser": "^3.9.1",
+    "playwright": "^1.61.0",
+    "smtp-server": "^3.17.0"
+  }
+}

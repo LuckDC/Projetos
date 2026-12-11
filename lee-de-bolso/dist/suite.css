@@ -1,0 +1,17 @@
+.suite-head{display:flex;align-items:center;gap:8px}.suite-head .tiny{background:var(--paper);color:var(--blue-deep);white-space:nowrap}.suite-launch{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}.suite-launch button{font-size:.86rem}.suite-inline{display:flex;align-items:center;gap:7px;margin-left:auto;color:var(--muted);font-size:.9rem}.suite-inline input{border:1px solid var(--line);border-radius:8px;padding:7px;color:var(--text);background:var(--paper);min-height:42px}.suite-file{display:inline-grid;align-items:center;position:relative;cursor:pointer;overflow:hidden}.suite-file input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}.suite-file:focus-within{outline:3px solid var(--blue);outline-offset:2px}.suite-switch{display:flex;align-items:center;gap:7px;font-size:.88rem;color:var(--muted)}.suite-switch input{width:21px;height:21px;accent-color:var(--blue)}.suite-line{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}.suite-bubble{padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:var(--wash);margin:8px 0;overflow-wrap:anywhere}.suite-bubble p{white-space:pre-wrap;line-height:1.5;margin:5px 0}.numbers .number b{font-size:clamp(1.03rem,3vw,1.55rem);overflow-wrap:anywhere}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101a2e;--paper:#18253d;--text:#f1f5ff;--muted:#b9c9e2;--line:#41577d;--blue:#8cb4ff;--blue-deep:#b1cdff;--wash:#21365a;--urgent:#ffc397}
+[data-theme=dark] .primary{background:#2b64dc;border-color:#2b64dc;color:white}
+[data-theme=dark] .primary:hover{background:#234fa8}
+[data-theme=dark] :is(.secondary,.tiny,.chip){background:var(--paper)}
+[data-theme=dark] :is(.secondary,.tiny,.chip):hover,[data-theme=dark] .chip[aria-pressed=true]{background:var(--wash)}
+[data-theme=dark] .hero{border-color:var(--line)}[data-theme=dark] .dock{background:#131e33f5}
+[data-theme=dark] .form :is(input,select,textarea){background:#14223b;border-color:#617da9}
+@media(max-width:510px){.suite-head .tiny{padding:7px 8px}.suite-inline{margin-left:0}nav button{font-size:.72rem}}
+
+.sync-notice{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--wash);color:var(--muted);font-size:.88rem}
+#meeting-candidates blockquote{margin:0;border-left:2px solid var(--line);padding-left:10px;color:var(--muted)}
+
+.numbers-task .number{font-size:.83rem;overflow-wrap:anywhere}
+.login-panel{max-width:460px}
+.calendar-period{margin:12px 0 0;font-weight:650;color:var(--blue-deep)}
+#lee-login button[aria-busy=true],#lee-verify button[aria-busy=true]{cursor:wait}

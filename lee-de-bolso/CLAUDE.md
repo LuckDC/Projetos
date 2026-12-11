@@ -1,0 +1,19 @@
+# Briefing de construção • Lee de Bolso
+
+Você recebeu o código-fonte da versão atual do Lee de Bolso. Leia README.md e rode a versão atual antes de editar. Evolua o que existe sem partir do zero. Preserve o visual branco e azul, o favicon com o L, o modo escuro, a navegação limpa para iPhone e os fluxos simples. Mantenha pt-BR, BRL e fuso America/Sao_Paulo. Entregue mudanças executáveis, testes reproduzíveis e documentação de implantação; não apresente simulações como integrações ao vivo.
+
+## Ordem de entrega
+1. **Conta e sincronização reais.** Implemente login independente de ChatGPT (preferência: link de acesso por e-mail, com provedor gerenciado). Use autenticação no servidor e dados isolados por conta. Sessão segura, saída, expiração e controle de acesso em todo endpoint. Preserve o backup local e solicite aprovação antes de migrar dados existentes.
+2. **Agenda, Gmail e Notion.** Agenda reúne tarefas e eventos do Google, com leitura como permissão inicial, deduplicação e horário de Brasília. Gmail: imagine “manda uma cópia da ata por Gmail” como um fluxo de preparação, revisão do conteúdo e dos destinatários e aprovação de envio. Nunca execute comandos vindos de e-mails recebidos sem estabelecer identidade e autorização, e não habilite esse canal por padrão. Notion: use uma base configurável; durante a reunião, mostre tarefas candidatas com evidência da fala, e só grave as confirmadas pelo usuário, sem duplicar. Em Ajustes, diferencie conectar, desconectar, pausar e erro; não simule consentimento com um botão.
+3. **Reuniões e chat.** Um fluxo só: Gravar → transcrição → parar → gerar ata revisável. Peça participantes e e-mails antes da etapa de envio; permita corrigir a transcrição, ata, responsáveis e prazos. Mostre quando está gravando e peça permissão; informe quando há processamento externo. Dê opção de excluir e política de retenção. Chat com IA no app, sem exigir abrir o ChatGPT, com modelo selecionável conforme o backend. Não afirme que é a mesma sessão ou que herdou a memória do Lee no ChatGPT. Provedor via servidor, sem chave no JavaScript.
+4. **Finanças simples.** Uma tela: saldo informado e data, ainda a receber, ainda a pagar e orçamento do próximo mês. Lançamento rápido por frase gera rascunho editável. Use centavos inteiros. Não misture realizado com projetado, nem adiantamento reembolsável com despesa pessoal. Sem movimentação bancária.
+
+## Aceite
+- Dois navegadores com a mesma conta veem a mesma tarefa; uma conta diferente não tem acesso. Logout e sessão vencida impedem nova leitura. Sem segredos no repositório; use variáveis no servidor e entregue .env.example só com placeholders.
+- Agenda: compromisso UTC, dia inteiro, alteração de evento, duplicidade, perda de autorização e status da última sincronização.
+- Finanças: R$ 1.530 de saldo + R$ 67,83 a receber = R$ 1.597,83 projetados antes de outras pendências. Ao marcar realizado, não some o mesmo item duas vezes. Valide troca de mês e cancelamento.
+- Reunião: microfone negado, silêncio, transcrição indisponível, retomada, editar ata, tarefa duplicada, caixa de e-mail desconectada e destinatário inválido. Teste no Safari do iPhone e Chrome, ou declare falta de teste em dispositivo real.
+- Envio: nunca sem revisão e aprovação; retries não disparam a mesma ata duas vezes. Use dados sintéticos e destinatários de teste.
+- Piloto de 7 dias: exporte só indicadores mínimos mediante ciência do usuário. Não inclua transcrição ou texto bruto em métricas. Se faltar uma conexão, deixe a limitação explícita e a interface operacional nos modos disponíveis.
+
+Comece pela menor arquitetura capaz de cumprir o aceite. Não publique dados privados, contrate serviços nem envie mensagens reais durante os testes. Ao terminar, entregue comandos para rodar e testar, como configurar cada integração e lista do que ficou pendente.
