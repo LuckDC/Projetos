@@ -20,7 +20,7 @@ const pick=(s)=>data.tasks.filter(t=>t.state===s).sort(order);
 const title=(heading,description='')=>'<h1 tabindex="-1">'+esc(heading)+'</h1>'+
  (description?'<p class="sub">'+esc(description)+'</p>':'');
 const countLabel=(count,singular,plural=singular+'s')=>count+' '+(count===1?singular:plural);
-function card(t,controls=true){return '<article class="task"><strong>'+esc(t.title)+'</strong><div class="meta">'+esc(t.area)+' · '+esc(fmt(t.due))+(t.urgent?' · <span class="urgent">Urgente</span>':'')+(t.who&&t.state==='waiting'?' · '+esc(t.who):'')+'</div>'+(controls?'<div class="row actions">'+(t.state==='done'?btn(t,'reabrir','Reabrir'):btn(t,'feito','Concluir')+btn(t,'adiar','Adiar 1 dia'))+btn(t,'editar','Editar')+'</div>':'')+'</article>'}
+function card(t,controls=true){return '<article class="task"><strong>'+esc(t.title)+'</strong><div class="meta">'+esc(t.area)+' · '+esc(fmt(t.due))+(t.urgent?' · <span class="urgent">Urgente</span>':'')+(t.who&&t.state==='waiting'?' · '+esc(t.who):'')+'</div>'+(controls?'<div class="row actions">'+(t.state==='done'?btn(t,'reabrir','Reabrir'):btn(t,'feito','Concluir')+btn(t,'adiar','Adiar 1 dia'))+btn(t,'editar','Editar')+(t.imageId?'<a class="tiny gmail-link" href="/api/task-images/'+encodeURIComponent(t.imageId)+'" target="_blank" rel="noopener">Ver foto</a>':'')+'</div>':'')+'</article>'}
 function btn(t,a,label){return '<button class="tiny" data-action="'+a+'" data-id="'+esc(t.id)+'">'+label+'</button>'}
 function chips(arr,current,name){return arr.map(a=>'<button class="chip" data-'+name+'="'+esc(a)+'" aria-pressed="'+(a===current)+'">'+esc(a)+'</button>').join('')}
 function list(arr,empty,ctrl){return arr.length?arr.map(t=>card(t,ctrl)).join(''):'<p class="empty">'+empty+'</p>'}
@@ -39,19 +39,19 @@ function today(){
   '<section class="hero"><p><strong>'+countLabel(urgent,'tarefa urgente','tarefas urgentes')+'</strong> e <strong>'+
   countLabel(waiting.length,'retorno pendente','retornos pendentes')+'</strong>.</p><div class="row">'+
   '<button class="primary" data-nav="capturar">Nova tarefa</button><button class="secondary" data-nav="reuniao">Gravar reunião</button></div></section>'+
+  '<section class="panel task-overview"><h2>Resumo das tarefas</h2><div class="numbers numbers-task">'+
+  [['open','Em aberto',open.length],['waiting','Aguardando',waiting.length],['done','Concluídas',done.length]].map(([state,label,total])=>
+   '<div class="number tone-'+state+'"><b>'+total+'</b>'+label+'</div>').join('')+'</div></section>'+
   '<div class="suite-launch"><button class="secondary" data-nav="tarefas">Ver todas as tarefas</button>'+
   '<button class="secondary" data-nav="integracoes">Integrações</button></div>'+
   '<div class="grid"><section class="panel"><h2>Prioridades</h2>'+list(open.slice(0,3),'Suas tarefas em aberto aparecem aqui.')+
   '</section><div class="stack"><section class="panel"><h2>Próximo compromisso</h2>'+nextDetails+
   '<div class="row actions"><button class="secondary" data-nav="agenda">Abrir agenda</button></div></section>'+
-  '<section class="panel"><h2>Aguardando retorno</h2>'+list(waiting.slice(0,3),'Nenhum retorno pendente.',false)+'</section></div></div>'+
-  '<section class="panel section"><h2>Resumo das tarefas</h2><div class="numbers numbers-task"><div class="number"><b>'+
-  open.length+'</b>Em aberto</div><div class="number"><b>'+waiting.length+'</b>Aguardando</div><div class="number"><b>'+
-  done.length+'</b>Concluídas</div></div></section>';
+  '<section class="panel"><h2>Aguardando retorno</h2>'+list(waiting.slice(0,3),'Nenhum retorno pendente.',false)+'</section></div></div>';
 }
-function capturePage(){return title(draft?.id?'Editar tarefa':'Nova tarefa',draft?'Revise os dados antes de salvar.':'Escreva a tarefa ou use o ditado do teclado.')+
-'<section class="panel form">'+(!draft?'<form id="quick" class="form"><label>O que precisa ser feito?<textarea id="raw" rows="3" maxlength="220" required placeholder="Revisar a proposta amanhã">'+esc(capture)+'</textarea></label><div class="row"><button class="primary">Revisar tarefa</button><button type="button" class="secondary" id="example">Usar exemplo</button></div></form>':
-'<form id="review" class="form"><label>Tarefa<input name="title" maxlength="220" required value="'+esc(draft.title)+'"></label><div class="two"><label>Área<select name="area">'+areas.map(a=>'<option'+(a===draft.area?' selected':'')+'>'+a+'</option>').join('')+'</select></label><label>Prazo<input name="due" type="date" value="'+esc(draft.due)+'"></label></div><div class="two"><label>Status<select name="state">'+Object.entries(stateText).map(([k,v])=>'<option value="'+k+'"'+(k===draft.state?' selected':'')+'>'+v+'</option>').join('')+'</select></label><label>Responsável ou contato<input name="who" maxlength="70" value="'+esc(draft.who)+'" placeholder="Opcional"></label></div><label class="check"><input name="urgent" type="checkbox" '+(draft.urgent?'checked':'')+'> Marcar como urgente</label><div class="row"><button class="primary">Salvar tarefa</button><button type="button" class="secondary" id="cancel">Cancelar</button></div></form>')+'</section>'}
+function capturePage(){return title(draft?.id?'Editar tarefa':'Nova tarefa',draft?'Revise os dados antes de salvar.':'Digite ou fale. Você pode revisar antes de salvar.')+
+'<section class="panel form">'+(!draft?'<form id="quick" class="form"><label>O que precisa ser feito?<textarea id="raw" rows="3" maxlength="220" required placeholder="Revisar a proposta amanhã">'+esc(capture)+'</textarea></label>'+taskImageField()+'<div class="row"><button class="primary">Revisar tarefa</button>'+voiceButton('Falar tarefa')+'<button type="button" class="secondary" id="example">Usar exemplo</button></div></form>':
+'<form id="review" class="form"><label>Tarefa<input name="title" maxlength="220" required value="'+esc(draft.title)+'"></label><div class="two"><label>Área<select name="area">'+areas.map(a=>'<option'+(a===draft.area?' selected':'')+'>'+a+'</option>').join('')+'</select></label><label>Prazo<input name="due" type="date" value="'+esc(draft.due)+'"></label></div><div class="two"><label>Status<select name="state">'+Object.entries(stateText).map(([k,v])=>'<option value="'+k+'"'+(k===draft.state?' selected':'')+'>'+v+'</option>').join('')+'</select></label><label>Responsável ou contato<input name="who" maxlength="70" value="'+esc(draft.who)+'" placeholder="Opcional"></label></div><label class="check"><input name="urgent" type="checkbox" '+(draft.urgent?'checked':'')+'> Marcar como urgente</label>'+taskImageField()+'<div class="row"><button class="primary">Salvar tarefa</button><button type="button" class="secondary" id="cancel">Cancelar</button></div></form>')+'</section>'}
 function tasks(){const arr=pick(filter).filter(t=>area==='Todas'||t.area===area);return title('Tarefas','Filtre por área e situação.')+'<div class="row">'+chips(['Todas',...areas],area,'area')+'</div><div class="row section">'+Object.entries(stateText).map(([k,v])=>'<button class="chip" data-filter="'+k+'" aria-pressed="'+(filter===k)+'">'+v+' · '+pick(k).filter(t=>area==='Todas'||t.area===area).length+'</button>').join('')+'</div><section class="panel section">'+list(arr,'Nenhuma tarefa com estes filtros.')+'</section>'}
 function consult(){return title('Consultar tarefas','Busque por título, área ou responsável.')+'<section class="panel"><form id="ask" class="form"><label>O que você quer encontrar?<input name="query" required maxlength="160" value="'+esc(query)+'" placeholder="O que está pendente para hoje?"></label><div class="row"><button class="primary">Buscar</button><button class="secondary" type="button" id="qExample">Usar exemplo</button></div></form><p id="answer" class="result section" aria-live="polite">'+esc(answer)+'</p></section>'}
 function render(focus=false){if(!globalThis.LeeAccount?.active())return;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.nav===view?'page':'false'));screen.innerHTML=({hoje:today,capturar:capturePage,tarefas:tasks,consultar:consult,reuniao:()=>meetingPage()}[view]??(()=>suiteView(view)))();LeeAccount.syncStatus();if(focus){window.scrollTo(0,0);screen.querySelector('h1').focus({preventScroll:true})}}
@@ -66,7 +66,7 @@ document.addEventListener('click',event=>{
    stopMeeting();
    toast('Gravação encerrada. A revisão está em Reuniões.');
   }
-  if(nav==='capturar'&&view!=='capturar'){draft=null;capture=''}
+  if(nav==='capturar'&&view!=='capturar'){draft=null;capture='';pendingTaskImage=null}
   view=nav;render(true);return;
  }
  if(nextArea){area=nextArea;render();screen.querySelector('[data-area="'+area+'"]')?.focus();return}
@@ -79,11 +79,11 @@ document.addEventListener('click',event=>{
   query='O que está pendente para hoje?';answer=search(query);render();
   const result=document.getElementById('answer');result.tabIndex=-1;result.focus();return;
  }
- if(button.id==='cancel'){view=draft?.id?'tarefas':'capturar';draft=null;render(true);return}
+ if(button.id==='cancel'){view=draft?.id?'tarefas':'capturar';draft=null;pendingTaskImage=null;render(true);return}
  if(!action)return;
  const task=data.tasks.find(item=>item.id===id);
  if(!task)return;
- if(action==='editar'){draft={...task,original:{...task}};view='capturar';render(true);return}
+ if(action==='editar'){pendingTaskImage=null;draft={...task,original:{...task}};view='capturar';render(true);return}
  const feedback={feito:'Tarefa concluída.',reabrir:'Tarefa reaberta.',adiar:'Prazo adiado em um dia.'};
  if(!Object.hasOwn(feedback,action))return;
  if(action==='feito')task.state='done';
@@ -97,7 +97,7 @@ document.addEventListener('click',event=>{
  render();screen.querySelector('h1').focus({preventScroll:true});
 });
 screen.addEventListener('input',e=>{if(e.target.id==='raw')capture=e.target.value});
-screen.addEventListener('submit',event=>{
+screen.addEventListener('submit',async event=>{
  const form=event.target;
  if(!['quick','review','ask'].includes(form.id))return;
  event.preventDefault();
@@ -120,11 +120,26 @@ screen.addEventListener('submit',event=>{
    return toast('Esta tarefa mudou em outro aparelho. Reabra a tarefa antes de editar.');
   }
  }
+ if(form.dataset.saving)return;
  const task={
   id:draft.id||uuid(),title:name,area:fields.get('area'),due:fields.get('due'),state:fields.get('state'),
-  who:String(fields.get('who')).trim(),urgent:fields.has('urgent')
+  who:String(fields.get('who')).trim(),urgent:fields.has('urgent'),...(draft.imageId?{imageId:draft.imageId}:{})
  };
+ if(pendingTaskImage){
+  const owner=LeeAccount.account(), currentDraft=draft;
+  form.dataset.saving='true';form.querySelector('button.primary').disabled=true;
+  try{
+   const jpeg=await encodeTaskPhoto(pendingTaskImage);
+   if(LeeAccount.account()!==owner||draft!==currentDraft||!form.isConnected)return;
+   const {id}=await LeeAccount.request('/task-images',{method:'POST',body:{jpeg}});
+   if(LeeAccount.account()!==owner||draft!==currentDraft||!form.isConnected)return;
+   if(draft.original&&JSON.stringify(data.tasks.find(t=>t.id===draft.id))!==JSON.stringify(draft.original))
+    return toast('Esta tarefa mudou em outro aparelho. Reabra para editar.');
+   task.imageId=id;
+  }catch(error){if(LeeAccount.account()===owner&&form.isConnected)toast(error.message);return}
+  finally{delete form.dataset.saving;form.querySelector('button.primary').disabled=false}
+ }
  data.tasks=data.tasks.filter(item=>item.id!==task.id).concat(task);
  if(persist())toast('Tarefa registrada.');
- draft=null;capture='';view='tarefas';filter=task.state;area='Todas';render(true);
+ draft=null;capture='';pendingTaskImage=null;view='tarefas';filter=task.state;area='Todas';render(true);
 });

@@ -1,5 +1,5 @@
 'use strict';
-const emptyMeeting=()=>({phase:'ready',kind:'idle',msg:'',title:'',people:'',to:'',text:'',ata:'',start:0,blob:null,url:'',recognizer:null,stream:null,rec:null,parts:[],timer:null,wants:false,partial:'',id:'',candidates:[],review:null,receipt:null,notionResults:[],action:'',elapsedPause:0,pausedAt:0,resumeSpeech:false,dirty:false});
+const emptyMeeting=()=>({phase:'ready',kind:'idle',msg:'',title:'',people:'',to:'',text:'',ata:'',start:0,blob:null,url:'',recognizer:null,stream:null,rec:null,parts:[],timer:null,wants:false,partial:'',id:'',candidates:[],review:null,receipt:null,notionResults:[],action:'',elapsedPause:0,pausedAt:0,resumeSpeech:false,dirty:false,meetingDate:'',meetingTime:''});
 let pm=emptyMeeting();
 const NS='lee-piloto-v1';
 const nativeMeeting='https://www.notion.so/';
@@ -20,7 +20,12 @@ function meetingPage(){
   ?pButton('start','Gravar reunião','primary',busy)+(active?pButton('pause','Pausar gravação'):paused?pButton('resume','Retomar gravação','primary'):'')+
     pButton('stop','Encerrar reunião','secondary',!(active||paused))
   :pButton('restart','Nova reunião')+pButton('audio','Baixar áudio','secondary',!pm.blob);
+ const stamp=pm.start?new Date(pm.start):null;
+ const actualDate=pm.meetingDate||(stamp?dateKey(0):'');
+ const actualTime=pm.meetingTime||(stamp?new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(stamp):'');
  const form='<section class="panel form section"><h2>Dados da reunião</h2>'+pmField('title','Assunto')+
+  '<div class="two"><label>Data da reunião<input type="date" data-pm="meetingDate" value="'+esc(actualDate)+'"></label>'+
+  '<label>Hora (Brasília)<input type="time" data-pm="meetingTime" value="'+esc(actualTime)+'"></label></div>'+
   pmField('people','Participantes')+pmField('to','E-mails dos destinatários, separados por vírgula')+
   pmField('text','Transcrição ou notas da reunião',{rows:6})+
   '<small>Revise a transcrição e complete as informações antes de gerar a ata.</small><div class="row">'+
@@ -40,7 +45,7 @@ function meetingPage(){
  (suite.features.notion?pLink(nativeMeeting,'Abrir Notion'):'')+'</section>'+
  (pm.phase!=='ready'?form+meetingCandidates():'')+
  (pm.ata?'<section class="panel form section"><h2>Ata da reunião</h2>'+pmField('ata','Texto da ata',{rows:10})+
- '<div class="row">'+pButton('copy-ata','Copiar ata')+pButton('file','Baixar ata')+pButton('mail','Abrir rascunho no e-mail')+
+ '<div class="row">'+pButton('copy-ata','Copiar ata')+pButton('file','Baixar ata')+pButton('documento','Baixar documento')+pButton('mail','Abrir rascunho no e-mail')+
  (suite.features.gmail?pLink(gm,'Abrir Gmail'):'')+'</div>'+gmailReview()+'</section>':'')+
  (pm.phase!=='ready'?'<section class="panel section"><h2>Salvar e sincronizar</h2><p class="meta">As informações da reunião ficam na conta por 30 dias. Para guardar o áudio, baixe o arquivo antes de fechar esta aba.</p>'+
  '<div class="row actions">'+pButton('save','Salvar reunião na conta','primary')+pButton('discard','Descartar rascunho')+'</div></section>':'')+
@@ -145,7 +150,8 @@ async function startMeeting(){
   pm.stream.getTracks().forEach(track=>track.addEventListener('ended',()=>{
    if(pm===pending&&['recording','paused'].includes(pm.kind))stopMeeting();
   }));
-  pm.rec.start(1000);pm.kind='recording';pm.start=Date.now();pm.msg='Gravando…';redraw();
+  pm.rec.start(1000);pm.kind='recording';pm.start=Date.now();pm.meetingDate=dateKey();
+  pm.meetingTime=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(pm.start);pm.msg='Gravando…';redraw();
   pm.timer=setInterval(()=>{
    const wall=Date.now()-pm.start;
    if(wall>=5400000){stopMeeting();return}
@@ -185,18 +191,26 @@ function ataFromText(){
  const decisions=lines.filter(l=>/^(decis[aã]o|decidimos|ficou decidido|foi decidido|aprovamos)\b/i.test(l));
  const steps=lines.filter(l=>/^(tarefa|pr[oó]ximo passo|encaminhamento|ficou combinado)\b/i.test(l));
  const format=list=>list.length?list.map(l=>'• '+l).join('\n'):'Nenhum trecho identificado nas notas.';
- const dateFormat=new Intl.DateTimeFormat('pt-BR',{dateStyle:'long',timeZone:'America/Sao_Paulo'});
- const date=dateFormat.format(new Date(pm.start||pm.savedAt||Date.now()));
- return ['ATA — '+(pm.title.trim()||'Reunião'),date+' (Brasília)','Participantes: '+(pm.people.trim()||'Não informados'),'','Decisões',format(decisions),'','Próximos passos',format(steps),'','Registro da reunião',lines.map(l=>'• '+l).join('\n'),'','Rascunho. Confira a transcrição antes de compartilhar.'].join('\n');
+ const date=/^\d{4}-\d{2}-\d{2}$/.test(pm.meetingDate)?pm.meetingDate.split('-').reverse().join('/'):'Não informada';
+ const time=pm.meetingTime?pm.meetingTime+' (Brasília)':'Não informada';
+ return ['ATA DE REUNIÃO','Assunto: '+(pm.title.trim()||'Reunião'),'Data: '+date+' | Hora: '+time,
+  'Participantes: '+(pm.people.trim()||'Não informados'),'','1. Pauta e registro',format(lines),
+  '','2. Decisões',format(decisions),'','3. Encaminhamentos',format(steps),'','Rascunho para conferência.'].join('\n');
 }
 function pDownload(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove()}
 function ataFile(){const u=URL.createObjectURL(new Blob([pm.ata],{type:'text/plain;charset=utf-8'}));pDownload(u,'ata-da-reuniao.txt');setTimeout(()=>URL.revokeObjectURL(u),1500)}
+function ataDocument(){
+ const lines=pm.ata.split('\n');
+ const html='<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Ata de reunião</title><style>@page{size:A4;margin:22mm}body{font:16px/1.6 system-ui;max-width:740px;margin:36px auto;padding:0 20px;color:#182841}h1{font-size:26px;border-bottom:2px solid #2854a1}h2{font-size:18px;break-after:avoid}p{margin:5px 0;overflow-wrap:anywhere}</style><main>'+
+ lines.map((line,i)=>!line?'':i===0?'<h1>'+esc(line)+'</h1>':/^[1-3]\. /.test(line)?'<h2>'+esc(line)+'</h2>':'<p>'+esc(line)+'</p>').join('')+'</main></html>';
+ const u=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));pDownload(u,'ata-da-reuniao.html');setTimeout(()=>URL.revokeObjectURL(u),1500);
+}
 async function pilotCopy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}catch{toast('A cópia está indisponível neste navegador.')}}
 document.addEventListener('input',e=>{
  const k=e.target.dataset.pm;
- if(['title','people','to','text','ata'].includes(k)){
+ if(['title','people','to','text','ata','meetingDate','meetingTime'].includes(k)){
   pm[k]=e.target.value;pm.dirty=true;
-  if(k==='title'||k==='people'||k==='to'||k==='ata'){
+  if(k==='title'||k==='people'||k==='to'||k==='ata'||k==='meetingDate'||k==='meetingTime'){
    pm.review=null;
    document.getElementById('gmail-review')?.setAttribute('hidden','');
   }
@@ -238,6 +252,7 @@ document.addEventListener('click',e=>{
  if(k==='discard'){if(confirm('Descartar o rascunho e o áudio desta aba?')){clearMeeting();redraw()}return}
  if(k==='copy-ata')return pilotCopy(pm.ata,'Ata copiada.');
  if(k==='file')return ataFile();
+ if(k==='documento')return ataDocument();
  if(k==='summary')return pilotCopy(pilotSummary(),'Indicadores copiados.');
  if(k==='mail'){
   const list=pm.to.split(/[;,]/).map(s=>s.trim()).filter(Boolean);
@@ -346,10 +361,10 @@ function saveMeeting(){
  if(!pm.text.trim()&&!pm.ata.trim())return toast('Informe notas ou gere uma ata para guardar.');
  pm.id ||= uuid();
  const previous=suite.meetings.find(meeting=>meeting.id===pm.id);
- const {id,title,people,to,text,ata}=pm;
+ const {id,title,people,to,text,ata,meetingDate,meetingTime}=pm;
  pm.savedAt=previous?.savedAt||new Date().toISOString();
  suite.meetings=suite.meetings.filter(meeting=>meeting.id!==id).concat({
-  id,title,people,to,text,ata,savedAt:pm.savedAt
+  id,title,people,to,text,ata,savedAt:pm.savedAt,meetingDate,meetingTime
  });
  pm.dirty=false;if(persistSuite())toast('Reunião registrada.');redraw();
 }

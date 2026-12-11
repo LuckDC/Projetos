@@ -118,12 +118,14 @@ function apply(state) {
 }
 
 function editing() {
-  return (view === 'capturar' && draft) || (view === 'financas' && finDraft) ||
+  return Boolean(activeDictation) || (view === 'capturar' && draft) || (view === 'financas' && finDraft) ||
     (view === 'reuniao' && (pm.kind !== 'idle' || pm.dirty)) ||
     (screen.contains(document.activeElement) && document.activeElement.matches('input,textarea,select'));
 }
 
 function lock() {
+  pendingTaskImage=null;draft=null;capture='';
+  try{activeDictation?.rec.abort()}catch{}
   sessionVersion++;
   owner = null;
   confirmed = { revision: 0, state: emptyState() };
@@ -140,7 +142,6 @@ function lock() {
   transcript = [];
   smonth = dateKey().slice(0, 7);
   agendaDate = dateKey();
-  days = 7;
   notice.textContent = '';
   headerSettings.hidden = dock.hidden = true;
   syncNotice.hidden = true;

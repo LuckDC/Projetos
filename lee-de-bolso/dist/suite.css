@@ -15,3 +15,32 @@
 .login-panel{max-width:460px}
 .calendar-period{margin:12px 0 0;font-weight:650;color:var(--blue-deep)}
 #lee-login button[aria-busy=true],#lee-verify button[aria-busy=true]{cursor:wait}
+
+/* Estado e categoria sempre usam rótulos além das cores. */
+.task-overview{margin-bottom:14px}
+.number.tone-open{background:#fff4cc;border-color:#e2c466;color:#674700}
+.number.tone-waiting{background:#f2e8ff;border-color:#ccb0ec;color:#573183}
+.number.tone-done{background:#e3f5e9;border-color:#9acba9;color:#145432}
+.number.tone-pay{background:#fce8e9;border-color:#e7aeb2;color:#811b28}
+[data-theme=dark] .number.tone-open{background:#45350e;border-color:#826921;color:#ffe79f}
+[data-theme=dark] .number.tone-waiting{background:#322349;border-color:#7753a6;color:#efd8ff}
+[data-theme=dark] .number.tone-done{background:#16392c;border-color:#39815b;color:#baf3d1}
+[data-theme=dark] .number.tone-pay{background:#46252e;border-color:#92505b;color:#ffd4d8}
+.number[class*="tone-"] b{color:inherit}
+.calendar-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.calendar-header h2{margin:0;text-transform:capitalize}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calendar-weekday{text-align:center;color:var(--muted);font-size:.78rem;padding:3px 0}
+.cal-day{border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--text);min-width:0;min-height:44px;padding:4px;display:grid;place-items:center;align-content:center}
+.cal-day[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:bold}
+.cal-day[aria-current=date]:not([aria-pressed=true]){border-color:var(--blue);font-weight:bold}
+.cal-out:not([aria-pressed=true]){color:var(--muted);opacity:.75}
+.cal-marks{display:flex;gap:4px;min-height:6px}
+.cal-marks i{width:5px;height:5px;border-radius:50%;background:#3b83ec}
+.cal-marks .cal-task{background:#a46714}
+.cal-day[aria-pressed=true] .cal-marks i{background:#dbedff}
+.cal-day[aria-pressed=true] .cal-marks .cal-task{background:#fddc87}
+.voice-status{flex-basis:100%}.voice-status:empty{display:none}
+details.panel summary{cursor:pointer;font-weight:700}
+details.panel[open] > :not(summary):first-of-type{margin-top:12px}
+@media(max-width:420px){.agenda-panel{padding:10px}.calendar-grid{gap:2px}.cal-day{padding:2px}}

@@ -6,6 +6,7 @@ import { registerCalendar } from './calendar.js';
 import { registerGmail } from './gmail.js';
 import { registerNotion } from './notion.js';
 import { registerChat } from './chat.js';
+import { registerTaskMedia } from './task-media.js';
 import { RequestError } from './provider-http.js';
 import { configureAuth } from './auth.js';
 import { cleanup, getWorkspace, migrateWorkspace, openDatabase, updateWorkspace } from './database.js';
@@ -29,7 +30,7 @@ export function createApp(config) {
       'X-Content-Type-Options': 'nosniff',
       'Permissions-Policy': 'microphone=(self)',
       'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-        "media-src 'self' blob:; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'"
+        "img-src 'self' blob:; media-src 'self' blob:; base-uri 'none'; object-src 'none'; form-action 'self'; frame-ancestors 'none'"
     });
     next();
   });
@@ -70,6 +71,7 @@ export function createApp(config) {
   registerGmail(app, db, connections);
   registerNotion(app, db, connections);
   registerChat(app, db, config);
+  registerTaskMedia(app, db);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Opção indisponível.' }));
   app.use(express.static(dist, { dotfiles: 'deny', etag: false, lastModified: false }));
   app.use((error, _req, res, _next) => {
