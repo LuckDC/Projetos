@@ -104,7 +104,9 @@ function parseMeetings(values) {
       to: str(meeting.to, 500),
       text: str(meeting.text, 45000),
       ata: str(meeting.ata, 64000),
-      savedAt
+      savedAt,
+      ...(isDate(meeting.meetingDate) ? {meetingDate: meeting.meetingDate} : {}),
+      ...(/^([01]\d|2[0-3]):[0-5]\d$/.test(meeting.meetingTime ?? '') ? {meetingTime: meeting.meetingTime} : {})
     };
   });
 }
@@ -130,7 +132,8 @@ export function normalizeState(input) {
         due: date(task.due || '', true),
         state: option(task.state, ['open', 'waiting', 'done']),
         urgent: bool(task.urgent),
-        who: str(task.who ?? '', 70)
+        who: str(task.who ?? '', 70),
+        ...(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(task.imageId ?? '') ? {imageId: task.imageId} : {})
       })),
       updated: str(tasks.updated ?? '', 40),
       cleanPilot: true

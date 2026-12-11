@@ -6,7 +6,7 @@ const CAT=['Geral','Mercado','Moradia','Transporte','Saúde','Educação','Assin
 const FT={saida:'Despesa',entrada:'Receita',reembolso:'Reembolso a receber',adiantamento:'Adiantamento reembolsável'};
 const FS={pendente:'Pendente',realizado:'Realizado'};
 let suite={theme:'claro',mode:'direto',features:{google:true,gmail:true,notion:true},ledger:[],balance:null,events:[],imported:'',notes:[],budgets:{},meetings:[]};
-let smonth=dateKey().slice(0,7), agendaDate=dateKey(), days=7, finDraft=null, recentUndo=null, transcript=[];
+let smonth=dateKey().slice(0,7), agendaDate=dateKey(), finDraft=null, recentUndo=null, transcript=[];
 const validDate=(s)=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(new Date(s+'T12:00:00Z'))&&new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s;
 const rangeDate=(d,a)=>{let x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+a);return x.toISOString().slice(0,10)};
 const human=d=>validDate(d)?new Intl.DateTimeFormat('pt-BR',{weekday:'short',day:'2-digit',month:'short',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z')):'Sem data';
@@ -50,14 +50,14 @@ function inferFin(raw){
 const nextBudgetMonth=()=>rangeDate(dateKey().slice(0,7)+'-01',35).slice(0,7);
 function finPage(){
  const x=ledgerTotals(smonth), next=nextBudgetMonth(), planned=suite.budgets[next];
- const cnt=(label,n)=>'<div class="number"><b>'+esc(BR(n))+'</b>'+esc(label)+'</div>';
+ const cnt=(label,n,tone='')=>'<div class="number '+tone+'"><b>'+esc(BR(n))+'</b>'+esc(label)+'</div>';
  const sorted=x.xs.slice().sort((a,b)=>b.when.localeCompare(a.when)||a.label.localeCompare(b.label));
  return title('Finanças','Acompanhe o saldo, os valores pendentes e o orçamento.')+
  '<section class="panel form"><h2>Saldo informado</h2><form id="suite-balance" class="form"><div class="two"><label>Saldo na conta (R$)<input name="valor" inputmode="decimal" value="'+esc(x.actual===null?'':(x.actual/100).toFixed(2).replace('.',','))+'" placeholder="0,00" required></label><label>Data do saldo<input name="data" type="date" value="'+esc(suite.balance?.date??dateKey())+'" required></label></div><div class="row"><button class="primary">Atualizar saldo</button></div><small>Atualize o saldo manualmente depois de pagar ou receber.</small></form></section>'+
  '<section class="panel section"><div class="row"><h2>Resumo do mês</h2><label class="suite-inline">Mês <input type="month" id="suite-month" value="'+esc(smonth)+'"></label></div>'+
- '<div class="numbers">'+cnt('A pagar',x.toPay)+cnt('A receber',x.toGet)+cnt('Reembolsos pendentes',x.refunds)+(x.advances?cnt('Adiantamentos a pagar',x.advances):'')+cnt('Projeção até o fim do mês',x.projection)+'</div><p class="meta">A projeção considera o saldo e os valores pendentes até o mês selecionado. Despesas pagas no mês: '+esc(BR(x.expenses))+'.</p></section>'+
- '<section class="panel form section"><h2>Orçamento do próximo mês</h2><form id="suite-budget" class="form"><label>Limite para '+esc(next.slice(5)+'/'+next.slice(0,4))+' (R$)<input name="valor" inputmode="decimal" required placeholder="0,00" value="'+esc(planned===undefined?'':(planned/100).toFixed(2).replace('.',','))+'"></label><div class="row"><button class="secondary">Salvar orçamento</button></div></form></section>'+
- '<section class="panel form section"><h2>Lançamento rápido</h2>'+
+ '<div class="numbers">'+cnt('A pagar',x.toPay,'tone-pay')+cnt('A receber',x.toGet,'tone-done')+cnt('Reembolsos pendentes',x.refunds,'tone-waiting')+(x.advances?cnt('Adiantamentos a pagar',x.advances):'')+cnt('Projeção até o fim do mês',x.projection)+'</div><p class="meta">A projeção considera o saldo e os valores pendentes até o mês selecionado. Despesas pagas no mês: '+esc(BR(x.expenses))+'.</p></section>'+
+ '<details class="panel section"><summary>Orçamento do próximo mês</summary><form id="suite-budget" class="form"><label>Limite para '+esc(next.slice(5)+'/'+next.slice(0,4))+' (R$)<input name="valor" inputmode="decimal" required placeholder="0,00" value="'+esc(planned===undefined?'':(planned/100).toFixed(2).replace('.',','))+'"></label><div class="row"><button class="secondary">Salvar orçamento</button></div></form></details>'+
+ '<section class="panel form section"><h2>Novo lançamento</h2>'+
  (finDraft?financeForm(finDraft):'<form id="suite-phrase" class="form"><label>Descreva o lançamento<input name="phrase" maxlength="160" placeholder="Ex.: gastei R$ 88,00 no mercado"></label><div class="row"><button class="primary">Revisar lançamento</button>'+sb('manual-fin','Preencher manualmente')+'</div></form>')+
  '</section><section class="panel section"><h2>Lançamentos do mês</h2>'+
  (sorted.length?sorted.map(t=>'<article class="task"><strong>'+esc(t.label)+' · '+esc(BR(t.cents))+'</strong><div class="meta">'+esc(human(t.when))+' · '+esc(FT[t.type])+' · '+esc(FS[t.state])+' · '+esc(t.category)+'</div><div class="row actions">'+sb('edit-fin','Editar','tiny','data-item="'+esc(t.id)+'"')+sb('status-fin',t.state==='pendente'?'Marcar como realizado':'Marcar como pendente','tiny','data-item="'+esc(t.id)+'"')+sb('remove-fin','Excluir','tiny','data-item="'+esc(t.id)+'"')+'</div></article>').join(''):'<p class="empty">Sem lançamentos neste mês.</p>')+
@@ -105,41 +105,46 @@ function calendarParse(s){
  }
  return {arr,skipped};
 }
-function weekRows(){
- const dates=Array.from({length:days},(_,i)=>rangeDate(agendaDate,i)), events=LeeIntegrations.events();
- return dates.map(d=>({d,ts:data.tasks.filter(t=>t.state!=='done'&&t.due===d),ev:events.filter(e=>e.date===d||(e.all&&e.date<d&&e.endDate>d)).sort((a,b)=>a.time.localeCompare(b.time))}));
+function agendaRows(d,events=LeeIntegrations.events()){
+ return {ts:data.tasks.filter(t=>t.state!=='done'&&t.due===d),ev:events.filter(e=>e.date===d||(e.all&&e.date<d&&e.endDate>d)).sort((a,b)=>a.time.localeCompare(b.time))};
 }
 function agendaPage(){
- const now=dateKey();
- const late=data.tasks.filter(task=>task.state!=='done'&&task.due&&task.due<now);
- const free=data.tasks.filter(task=>task.state!=='done'&&!task.due);
- const period=days===1?human(agendaDate):human(agendaDate)+' a '+human(rangeDate(agendaDate,days-1));
- const blocks=weekRows().filter(({ts,ev})=>ts.length||ev.length).map(({d,ts,ev})=>
-  '<section class="panel section"><h2>'+esc(d===now?'Hoje · '+human(d):human(d))+'</h2>'+
-  ev.map(event=>'<article class="task"><strong>'+esc(event.title)+'</strong><p class="meta">'+
-   esc(event.all?'Dia inteiro':event.time+(event.ends?'–'+event.ends:''))+' · '+esc(event.source)+'</p></article>').join('')+
-  ts.map(task=>'<article class="task"><strong>'+esc(task.title)+'</strong><p class="meta">Tarefa · '+
-   esc(task.area)+' · '+esc(stateText[task.state])+'</p></article>').join('')+'</section>').join('');
- const imported=suite.features.google?'<div class="row actions"><label class="secondary suite-file">Importar calendário (.ics)'+
-  '<input id="suite-ics" type="file" accept=".ics,text/calendar"></label>'+link(googleCalendar,'Abrir Google Agenda')+'</div>'+
-  (suite.imported?'<p class="meta">'+esc(countLabel(suite.events.length,'compromisso')+' na última importação · '+suite.imported)+'</p>':'')
-  :'<p class="meta">Calendário oculto. Você pode voltar a exibi-lo em Integrações.</p>';
- return title('Agenda','Tarefas e compromissos no horário de Brasília.')+
-  '<div class="row">'+sb('today','Hoje',days===1?'primary':'secondary','aria-pressed="'+(days===1)+'"')+
-  sb('week','Próximos 7 dias',days===7?'primary':'secondary','aria-pressed="'+(days===7)+'"')+
-  sb('back-week','Anterior','secondary','aria-label="Período anterior"')+sb('next-week','Próximo','secondary','aria-label="Próximo período"')+
-  '</div><p class="calendar-period" aria-live="polite">'+esc(period)+'</p>'+
-  (late.length?'<section class="panel section"><h2>Tarefas atrasadas</h2>'+late.map(t=>card(t,false)).join('')+'</section>':'')+
-  (blocks||'<section class="panel section"><p class="empty">Nenhuma tarefa ou compromisso neste período.</p></section>')+
-  (free.length?'<section class="panel section"><h2>Tarefas sem prazo</h2>'+free.map(t=>card(t,false)).join('')+'</section>':'')+
-  '<section class="panel section"><h2>Calendários</h2>'+LeeIntegrations.calendarControl()+imported+'</section>';
+ const now=dateKey(), month=agendaDate.slice(0,7), first=month+'-01', start=new Date(first+'T12:00:00Z'), events=LeeIntegrations.events();
+ const prefix=(start.getUTCDay()+6)%7, last=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate();
+ const headings=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(d=>'<span class="calendar-weekday">'+d+'</span>').join('');
+ const cells=Array.from({length:Math.ceil((prefix+last)/7)*7},(_,i)=>{
+  const d=rangeDate(first,i-prefix), {ts,ev}=agendaRows(d,events);
+  const label=human(d)+': '+countLabel(ev.length,'compromisso')+' e '+countLabel(ts.length,'tarefa');
+  return sb('agenda-day',String(Number(d.slice(8))),'cal-day'+(d.slice(0,7)!==month?' cal-out':''),
+   'data-date="'+d+'" aria-label="'+esc(label)+'" aria-pressed="'+(d===agendaDate)+'"'+(d===now?' aria-current="date"':'')).replace('</button>',
+    '<span class="cal-marks" aria-hidden="true">'+(ev.length?'<i class="cal-event"></i>':'')+(ts.length?'<i class="cal-task"></i>':'')+'</span></button>');
+ }).join('');
+ const {ts,ev}=agendaRows(agendaDate,events);
+ const late=data.tasks.filter(t=>t.state!=='done'&&t.due&&t.due<now), free=data.tasks.filter(t=>t.state!=='done'&&!t.due);
+ const info=ev.map(event=>'<article class="task"><strong>'+esc(event.title)+'</strong><p class="meta">'+
+  esc(event.all?'Dia inteiro':event.time+(event.ends?'–'+event.ends:''))+' · '+esc(event.source)+'</p></article>').join('')+
+  ts.map(task=>card(task,false)).join('');
+ const monthLabel=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(start);
+ return title('Agenda','Escolha um dia para ver tarefas e compromissos. Horário de Brasília.')+
+  '<section class="panel agenda-panel"><div class="calendar-header"><h2 aria-live="polite">'+esc(monthLabel)+'</h2><div class="row">'+
+  sb('back-month','‹','tiny','aria-label="Mês anterior"')+sb('agenda-today','Hoje','tiny')+sb('next-month','›','tiny','aria-label="Próximo mês"')+
+  '</div></div><div class="calendar-grid" aria-label="Calendário mensal">'+headings+cells+'</div></section>'+
+  '<section class="panel section"><h2>'+esc(agendaDate===now?'Hoje · '+human(agendaDate):human(agendaDate))+'</h2>'+
+  (info||'<p class="empty">Nenhuma tarefa ou compromisso neste dia.</p>')+'</section>'+
+  (late.length?'<details class="panel section"><summary>Tarefas atrasadas ('+late.length+')</summary>'+late.map(t=>card(t,false)).join('')+'</details>':'')+
+  (free.length?'<details class="panel section"><summary>Tarefas sem prazo ('+free.length+')</summary>'+free.map(t=>card(t,false)).join('')+'</details>':'');
+}
+function calendarImportSettings(){
+ return suite.features.google?'<details class="panel section"><summary>Importar arquivo de agenda</summary><div class="row actions"><label class="secondary suite-file">Importar calendário (.ics)'+
+ '<input id="suite-ics" type="file" accept=".ics,text/calendar"></label></div>'+
+ (suite.imported?'<p class="meta">'+esc(countLabel(suite.events.length,'compromisso')+' na última importação · '+suite.imported)+'</p>':'')+'</details>':'';
 }
 function settingsPage(){
  return title('Ajustes')+LeeAccount.settings()+
   '<section class="panel form section"><h2>Aparência e conversa</h2><label>Tema<select id="suite-theme">'+
   opt({claro:'Claro',escuro:'Escuro',sistema:'Mesmo tema do aparelho'},suite.theme)+'</select></label>'+
   '<label>Detalhe das respostas do Lee<select id="suite-mode">'+
-  opt({direto:'Resumidas',detalhado:'Com mais detalhes'},suite.mode)+'</select></label></section>';
+  opt({direto:'Resumidas',detalhado:'Com mais detalhes'},suite.mode)+'</select></label></section>'+calendarImportSettings();
 }
 function respond(q){
  const n=norm(q);
@@ -169,7 +174,7 @@ function assistantPage(){
  return title('Conversar')+
  '<section class="panel form">'+LeeIntegrations.chatMode()+
  (remote?LeeIntegrations.chatView():'<div class="row">'+samples+'</div><div aria-live="polite">'+localHistory+'</div>')+
- '<form id="suite-chat" class="form"><label>Sua mensagem<input name="message" maxlength="'+(remote?1500:280)+'" required placeholder="Ex.: quanto falta receber?"></label><div class="row"><button class="primary" '+(remote&&LeeIntegrations.asking()?'disabled':'')+'>Perguntar</button></div></form></section>';
+ '<form id="suite-chat" class="form"><label>Sua mensagem<input name="message" maxlength="'+(remote?1500:280)+'" required placeholder="Ex.: quanto falta receber?"></label><div class="row"><button class="primary" '+(remote&&LeeIntegrations.asking()?'disabled':'')+'>Perguntar</button>'+voiceButton('Falar pergunta')+'</div></form></section>';
 }
 function suiteView(key){return ({agenda:agendaPage,financas:finPage,integracoes:LeeIntegrations.page,config:settingsPage,assistente:assistantPage})[key]?.()??''}
 function suiteRender(focus=false){render(focus)}
@@ -226,8 +231,12 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-suite-action]');if(!b)return;const a=b.dataset.suiteAction;
  if(a==='go'&&Object.hasOwn(PAGES,b.dataset.page)){view=b.dataset.page;suiteRender(true);return}
  if(a==='sample-chat'){askSuite(b.dataset.query);return}
- if(a==='today'||a==='week'){agendaDate=dateKey();days=a==='today'?1:7}
- if(a==='back-week'||a==='next-week')agendaDate=rangeDate(agendaDate,a==='back-week'?-days:days);
+ if(a==='agenda-today')agendaDate=dateKey();
+ if(a==='agenda-day'&&validDate(b.dataset.date))agendaDate=b.dataset.date;
+ if(a==='back-month'||a==='next-month'){const d=new Date(agendaDate.slice(0,7)+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+(a==='back-month'?-1:1));agendaDate=d.toISOString().slice(0,10)}
+ if(a.startsWith('agenda-')||a.endsWith('-month')){
+  suiteRender();document.querySelector(a==='agenda-day'?'[data-date="'+agendaDate+'"]':'[data-suite-action="'+a+'"]')?.focus();return;
+ }
  if(a==='manual-fin')finDraft={label:'',type:'saida',state:'pendente',when:dateKey(),cents:null,category:'Geral'};
  if(a==='cancel-fin')finDraft=null;
  if(a==='edit-fin')finDraft=suite.ledger.find(x=>x.id===b.dataset.item)??null;

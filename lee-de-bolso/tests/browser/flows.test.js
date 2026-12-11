@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
 import { chromium, devices } from 'playwright';
 import { startTestApp } from '../harness.js';
 import { login, nav, saveResponse, settings } from './browser.js';
@@ -35,9 +36,23 @@ test('regressão no layout de iPhone: tarefas, .ics, finanças, reuniões, ajust
   };
 
   await page.getByRole('button', { name: 'Nova tarefa' }).click();
+  await page.getByRole('button', { name: 'Falar tarefa' }).click();
+  await page.getByText(/Ditado direto indisponível/).waitFor();
   await page.locator('#raw').fill('Revisar contrato hoje');
+  await page.locator('#task-photo').setInputFiles({
+   name:'foto-de-teste.jpg', mimeType:'image/jpeg',
+   buffer:await readFile(new URL('../foto-sintetica.jpg',import.meta.url))
+  });
   await page.getByRole('button', { name: 'Revisar tarefa' }).click();
   await record('Salvar tarefa');
+  const photoPath=await page.getByRole('link',{name:'Ver foto'}).getAttribute('href');
+  const photo=await page.request.get(system.origin+photoPath);
+  assert.equal(photo.headers()['content-type'],'image/jpeg');
+  const another=await browser.newContext();
+  const stranger=await another.newPage();
+  await login(system,stranger,'bia@lee.test');
+  assert.equal((await stranger.request.get(system.origin+photoPath)).status(),404);
+  await another.close();
   await record('Adiar 1 dia');
   await page.locator('.task').getByText(/Amanhã/).waitFor();
   await record('Concluir');
@@ -56,16 +71,24 @@ test('regressão no layout de iPhone: tarefas, .ics, finanças, reuniões, ajust
     'END:VCALENDAR'
   ].join('\r\n');
   let synced = saveResponse(page);
+  assert.equal(await page.getByRole('button', { name: 'Gerenciar integrações' }).count(), 0);
+  await settings(page);
+  await page.getByText('Importar arquivo de agenda', { exact: true }).click();
   await page.locator('#suite-ics').setInputFiles(ics('compromissos.ics', contents));
   await synced;
+  assert.equal(await page.locator('#suite-ics').inputValue(), '');
+  await nav(page, 'agenda');
+  await page.getByRole('button', { name: 'Próximo mês' }).click();
+  assert.equal(await page.getByText('Compromisso UTC', { exact: true }).count(), 0);
+  await page.locator('#screen').getByRole('button', { name: 'Hoje', exact: true }).click();
   await page.getByText('Compromisso UTC', { exact: true }).waitFor();
   assert.equal(await page.getByText('Compromisso UTC', { exact: true }).count(), 1);
   await page.getByText(/12:00 · Agenda importada/).waitFor();
   await page.getByText(/Dia inteiro · Agenda importada/).waitFor();
-  assert.equal(await page.locator('#suite-ics').inputValue(), '');
   await nav(page, 'hoje');
   await page.getByText('Compromisso integral', { exact: true }).waitFor();
-  await nav(page, 'agenda');
+  await settings(page);
+  await page.getByText('Importar arquivo de agenda', { exact: true }).click();
   page.once('dialog', dialog => dialog.dismiss());
   await page.locator('#suite-ics').setInputFiles(ics('segunda.ics', contents.replaceAll('Compromisso UTC', 'Outro evento')));
   assert.equal(await page.getByText('Outro evento', { exact: true }).count(), 0);
@@ -80,6 +103,7 @@ test('regressão no layout de iPhone: tarefas, .ics, finanças, reuniões, ajust
   await record('Marcar como realizado');
   assert.equal(await page.getByText(/1\.597,83/).count(), 0);
   assert.match(await page.locator('.number').filter({ hasText: 'Projeção' }).innerText(), /1\.530,00/);
+  await page.getByText('Orçamento do próximo mês', { exact: true }).click();
   await page.locator('#suite-budget input').fill('400,00');
   await record('Salvar orçamento');
   const month = await page.locator('#suite-month').inputValue();
@@ -96,16 +120,22 @@ test('regressão no layout de iPhone: tarefas, .ics, finanças, reuniões, ajust
 
   await nav(page, 'reuniao');
   await page.getByText(/transcrição automática está indisponível/).waitFor();
-  const devtools = await context.newCDPSession(page);
-  await devtools.send('Browser.setPermission', {
-    permission: { name: 'microphone' }, setting: 'denied', origin: system.origin
+  // Simule a recusa e use depois uma faixa local sintética, sem microfone real.
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('Denied','NotAllowedError')};
   });
   await page.getByRole('button', { name: 'Gravar reunião' }).click();
   await page.getByText(/Autorize o microfone/).waitFor();
-  await devtools.send('Browser.setPermission', {
-    permission: { name: 'microphone' }, setting: 'granted', origin: system.origin
+  await page.evaluate(() => {
+    navigator.mediaDevices.getUserMedia=async()=>{
+      const ctx=new AudioContext();
+      const out=ctx.createMediaStreamDestination();
+      const tone=ctx.createOscillator();
+      tone.connect(out);tone.start();
+      await ctx.resume();
+      return out.stream;
+    };
   });
-  await context.grantPermissions(['microphone'], { origin: system.origin });
   await page.getByRole('button', { name: 'Gravar reunião' }).click();
   await page.getByText(/^Gravando/).waitFor();
   await page.getByRole('button', { name: 'Pausar gravação' }).click();
@@ -121,7 +151,11 @@ test('regressão no layout de iPhone: tarefas, .ics, finanças, reuniões, ajust
   await page.locator('[data-pm=to]').fill('inválido');
   await page.locator('[data-pm=text]').fill('Decidimos aprovar o orçamento.\nTarefa: revisar planilha\nTarefa: revisar planilha');
   await page.getByRole('button', { name: 'Gerar ata' }).click();
-  assert.match(await page.locator('[data-pm=ata]').inputValue(), /Ana e Bia/);
+  const minutes=await page.locator('[data-pm=ata]').inputValue();
+  assert.match(minutes,/ATA DE REUNIÃO[\s\S]+Data: \d{2}\/\d{2}\/\d{4} \| Hora: \d{2}:\d{2} \(Brasília\)[\s\S]+Ana e Bia/);
+  const documentDownload=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Baixar documento'}).click();
+  assert.match((await documentDownload).suggestedFilename(),/\.html$/);
   assert.equal(await page.getByText('Incluir tarefa', { exact: true }).count(), 1);
   await page.getByRole('textbox', { name: 'Responsável', exact: true }).fill('Bia');
   await page.locator('[data-pm=ata]').fill('Ata revisada, com responsáveis atualizados.');
@@ -173,7 +207,19 @@ test('regressão no layout de iPhone: tarefas, .ics, finanças, reuniões, ajust
   await page.getByText('Aguardando configuração', { exact: true }).first().waitFor();
   assert.equal(await page.getByRole('button', { name: 'Conectar', exact: true }).count(), 0);
   await nav(page, 'assistente');
-  await page.getByRole('button', { name: 'Quanto falta pagar?' }).click();
+  await page.evaluate(() => {
+    window.SpeechRecognition=class {
+      start(){setTimeout(()=>{
+        const result=[{transcript:'Quanto falta pagar?'}];result.isFinal=true;
+        this.onresult?.({resultIndex:0,results:[result]});this.onend?.();
+      },5)}
+      abort(){this.onend?.()}
+    };
+  });
+  await page.getByRole('button',{name:'Falar pergunta'}).click();
+  await page.getByText('Revise o texto antes de continuar.').waitFor();
+  assert.equal(await page.locator('#suite-chat input').inputValue(),'Quanto falta pagar?');
+  await page.getByRole('button',{name:'Perguntar',exact:true}).click();
   assert.match(await page.locator('.suite-bubble').last().innerText(), /Saldo informado/);
   await page.setViewportSize({ width: 320, height: 720 });
   for (const screen of ['hoje', 'agenda', 'financas', 'reuniao', 'assistente']) {

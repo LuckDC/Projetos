@@ -2,7 +2,7 @@
 
 Organize tarefas, compromissos, finanças e reuniões em uma conta. Em **Hoje**, veja as prioridades e o próximo compromisso. Use **Finanças** para saber o que falta pagar ou receber e **Reuniões** para transformar suas notas em uma ata revisável.
 
-A versão 8.0.1 mantém a aparência branca e azul, os ícones originais e o modo escuro. O frontend usa HTML, CSS e JavaScript em `dist/`. O servidor Node.js cuida do login, da sincronização e das conexões. Os dados da conta ficam no SQLite.
+A versão 8.1 mantém a aparência branca e azul, os ícones originais e o modo escuro. O frontend usa HTML, CSS e JavaScript em `dist/`. O servidor Node.js cuida do login, da sincronização e das conexões. Os dados da conta ficam no SQLite.
 
 ## Rodar no computador
 
@@ -77,3 +77,14 @@ npm run test:browser
 Os testes sobem servidores isolados, usam SQLite em memória ou em um arquivo temporário e entregam links para uma caixa SMTP local com endereços `.test`. Os testes verificam login, isolamento, saída após perda de conexão, expiração, migração, sincronização com um rascunho aberto, projeção de R$ 1.597,83, eventos em Brasília, gravação, transcrição, ata e estados das integrações. Use `PLAYWRIGHT_CHROMIUM_EXECUTABLE` para indicar um Chromium já instalado.
 
 O layout de iPhone é testado em emulação no Chromium, inclusive a 320 px. O piloto em um iPhone físico, a entrega de links por SMTP externo e os fluxos ao vivo de Calendar, Gmail, Notion e OpenAI dependem da configuração e autorização acima.
+
+## Atualização 8.1: agenda, captura e atas
+
+- **Hoje** mostra Em aberto (amarelo), Aguardando (roxo) e Concluídas (verde).
+- **Nova tarefa** e **Conversar** aceitam ditado pt-BR quando o navegador oferece Web Speech. Ele pode enviar o áudio a seu serviço de reconhecimento. O Lee recebe o texto, deixa revisar e nunca salva a gravação do ditado. Se não houver suporte, use o ditado do teclado ou a digitação.
+- **Fotos nas tarefas:** uma por tarefa, com substituição ao selecionar outra. São redimensionadas no navegador e gravadas como JPEG no SQLite da conta, no mesmo volume de `DB_PATH`. São servidas somente a sessões autorizadas na conta da tarefa. Limites: 1,5 MB por JPEG e 30 MB por conta. Fotos substituídas e envios não associados podem ser limpos após 24 horas em um próximo envio. O backup JSON não inclui as fotos; faça backup do volume persistente conforme o procedimento do serviço.
+- **Agenda** mostra o mês com marcações dos dias. Clique numa data para ver tarefas e compromissos no horário de Brasília. A importação .ics fica em Ajustes; as permissões de acesso continuam em Integrações.
+- **Finanças** diferencia a pagar (vermelho), a receber (verde) e reembolsos (roxo). O orçamento fica recolhido até ser aberto.
+- **Reuniões** geram ata com assunto, data, hora, participantes, pauta, decisões e encaminhamentos. Para registrar manualmente, informe data e hora reais; a gravação parte do horário de início. O documento HTML pode ser aberto no navegador e impresso em PDF. A versão de texto continua disponível.
+
+Antes de implantar, faça backup do SQLite e confirme que `DB_PATH` aponta para o volume persistente já existente. Não é necessário alterar comandos ou variáveis do Render. Faça um teste em iPhone real para verificar o suporte ao ditado.
